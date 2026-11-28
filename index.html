@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget mensuel</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f6fb}*{box-sizing:border-box}body{margin:0;padding:24px}.wrap{max-width:1100px;margin:auto}h1{margin:0 0 8px}p{color:#5d687c}.scenarios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.panel{background:white;border:1px solid #dfe5ef;border-radius:16px;padding:20px;box-shadow:0 4px 16px #1720330a}.panel h2{margin:0 0 14px;font-size:1.2rem}.income{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;font-size:.88rem;color:#596579;margin-bottom:5px}.field input,.expense input{width:100%;padding:10px;border:1px solid #cbd4e2;border-radius:8px;font:inherit}.expense-list{display:grid;gap:8px;margin:12px 0}.expense{display:grid;grid-template-columns:1fr 130px 36px;gap:8px}.expense button,.add,.reset{border:1px solid #cbd4e2;background:#fff;border-radius:8px;padding:8px;cursor:pointer}.add{color:#176b70}.summary{margin-top:16px;padding:14px;background:#eef7f7;border-radius:10px}.summary div{display:flex;justify-content:space-between;gap:12px;margin:5px 0}.left{font-size:1.2rem;font-weight:700;border-top:1px solid #c8dddd;padding-top:10px}.negative{color:#b42318}.actions{display:flex;justify-content:flex-end;margin:16px 0}.hint{font-size:.85rem}@media(max-width:700px){body{padding:14px}.scenarios{grid-template-columns:1fr}.income{grid-template-columns:1fr 1fr}.expense{grid-template-columns:1fr 100px 36px}}
+</style></head>
+<body><main class="wrap"><h1>Budget mensuel</h1><p>Comparez deux scénarios de revenus et calculez automatiquement ce qu’il vous reste. Les champs laissés vides comptent pour 0 €.</p>
+<div class="scenarios" id="scenarios"></div><div class="actions"><button class="reset" id="reset">Réinitialiser les montants</button></div>
+<p class="hint">Les montants sont calculés localement dans cette page ; rien n’est envoyé ni enregistré.</p></main>
+<script>
+const incomeFields=[['Salaire','salary'],['Prime d’activité','prime'],['RSA','rsa'],['APL','apl']];
+const defaults=[['Loyer / crédit logement',0],['Électricité / gaz',0],['Eau',0],['Internet / téléphone',0],['Courses alimentaires',0],['Transport',0],['Assurances',0],['Santé',0],['Abonnements / loisirs',0],['Autres dépenses',0]];
+const root=document.querySelector('#scenarios');
+function money(n){return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
+function panel(label,index){return `<section class="panel" data-i="${index}"><h2>${label}</h2><h3>Revenus mensuels</h3><div class="income">${incomeFields.map(([name,key])=>`<div class="field"><label for="${key}-${index}">${name} (€)</label><input id="${key}-${index}" data-income="${key}" type="number" min="0" step=".01" placeholder="0,00"></div>`).join('')}</div><h3>Dépenses mensuelles</h3><div class="expense-list">${defaults.map(([name],j)=>expenseRow(name,j)).join('')}</div><button class="add" type="button">＋ Ajouter une dépense</button><div class="summary"><div><span>Total des revenus</span><strong class="total-income">0,00 €</strong></div><div><span>Total des dépenses</span><strong class="total-expense">0,00 €</strong></div><div class="left"><span>Reste à vivre</span><strong class="remaining">0,00 €</strong></div></div></section>`;}
+function expenseRow(name,j){return `<div class="expense"><input aria-label="Nom de la dépense" value="${name.replaceAll('"','&quot;')}" placeholder="Dépense"><input aria-label="Montant en euros" type="number" min="0" step=".01" placeholder="0,00"><button type="button" aria-label="Supprimer la dépense">×</button></div>`;}
+root.innerHTML=panel('Scénario minimum',0)+panel('Scénario maximum',1);
+function recalc(section){let income=0;section.querySelectorAll('[data-income]').forEach(x=>income+=Math.max(0,Number(x.value)||0));let expenses=0;section.querySelectorAll('.expense input[type=number]').forEach(x=>expenses+=Math.max(0,Number(x.value)||0));section.querySelector('.total-income').textContent=money(income);section.querySelector('.total-expense').textContent=money(expenses);const remaining=income-expenses;const el=section.querySelector('.remaining');el.textContent=money(remaining);el.classList.toggle('negative',remaining<0);}
+function refresh(){root.querySelectorAll('.panel').forEach(recalc);}
+root.addEventListener('input',refresh);
+root.addEventListener('click',e=>{const section=e.target.closest('.panel');if(!section)return;if(e.target.matches('.add')){const list=section.querySelector('.expense-list');list.insertAdjacentHTML('beforeend',expenseRow('',list.children.length));list.lastElementChild.querySelector('input').focus();}if(e.target.matches('.expense button'))e.target.closest('.expense').remove();refresh();});
+document.querySelector('#reset').addEventListener('click',()=>{root.querySelectorAll('input').forEach(x=>x.value=x.hasAttribute('data-income')?'':'');refresh();});
+refresh();
+</script></body></html>
